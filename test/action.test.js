@@ -182,6 +182,30 @@ test("conflicting baseline inputs fail before config or scan paths are read", ()
 	}
 })
 
+test("write-baseline refuses to overwrite an existing file on retry", () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "codepact-action-baseline-"))
+	try {
+		const existing = path.join(dir, "baseline.json")
+		const fresh = path.join(dir, "fresh.json")
+		const write = (paths, file) => runAction({ INPUT_PATHS: paths, "INPUT_WRITE-BASELINE": file }).result
+
+		const first = write("examples/clean", existing)
+		assert.equal(first.status, 0, first.stdout + first.stderr)
+		const original = fs.readFileSync(existing)
+		assert.deepEqual(JSON.parse(original.toString("utf8")).findings, [])
+
+		const retry = write("examples/broken", existing)
+		assert.equal(retry.status, 2, retry.stdout + retry.stderr)
+		assert.deepEqual(fs.readFileSync(existing), original)
+
+		const next = write("examples/broken", fresh)
+		assert.equal(next.status, 0, next.stdout + next.stderr)
+		assert.ok(JSON.parse(fs.readFileSync(fresh, "utf8")).findings.length > 0)
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true })
+	}
+})
+
 test("paths-file is read from the workspace and its paths are scanned", () => {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "codepact-action-paths-"))
 	try {
