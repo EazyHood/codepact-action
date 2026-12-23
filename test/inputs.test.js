@@ -43,11 +43,12 @@ test("an empty or whitespace-only boolean input uses the fallback", () => {
 	assert.equal(booleanInput("strict", false, { INPUT_STRICT: "  \n" }), false)
 })
 
-test("a misspelled boolean is rejected instead of being read as false", () => {
+test("a misspelled boolean reports the input name and the value received", () => {
 	assert.throws(
-		() => booleanInput("strict", false, { INPUT_STRICT: "ture" }),
-		/must be true or false/,
+		() => booleanInput("strict", false, { INPUT_STRICT: "TuRe" }),
+		{ message: 'Input "strict" must be true or false, received "TuRe".' },
 	)
+	assert.equal(booleanInput("strict", false, { INPUT_STRICT: " TrUe " }), true)
 })
 
 test("paths defaults to the workspace root when the input is empty", () => {
